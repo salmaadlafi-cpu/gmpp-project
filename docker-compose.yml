@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: gmpp-postgres
+    environment:
+      POSTGRES_DB: gmpp_db
+      POSTGRES_USER: gmpp_user
+      POSTGRES_PASSWORD: gmpp_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gmpp_user -d gmpp_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gmpp-network
+
+  backend:
+    build:
+      context: ./gmpp-backend
+    container_name: gmpp-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USERNAME: gmpp_user
+      DB_PASSWORD: gmpp_pass
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gmpp_db
+      JWT_SECRET: gmpp-super-secret-key-for-jwt-token-generation-2026
+      FILE_UPLOAD_DIR: /app/uploads
+    ports:
+      - "8081:8080"
+    volumes:
+      - backend_uploads:/app/uploads
+    restart: unless-stopped
+    networks:
+      - gmpp-network
+
+  frontend:
+    build:
+      context: ./gmpp-frontend
+    container_name: gmpp-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3001:80"
+    restart: unless-stopped
+    networks:
+      - gmpp-network
+
+volumes:
+  postgres_data:
+  backend_uploads:
+
+networks:
+  gmpp-network:
+    driver: bridge

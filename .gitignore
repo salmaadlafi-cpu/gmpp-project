@@ -1,0 +1,7 @@
+﻿gmpp-frontend/node_modules/
+gmpp-frontend/build/
+gmpp-backend/target/
+gmpp-backend/uploads/
+*.log
+.env
+.DS_Store
